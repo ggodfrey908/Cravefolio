@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -110,6 +109,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   <a class="active" href="/restaurants.html">Restaurants</a>
   <a href="/rewards.html">Rewards</a>
   <a href="/account.html">My Account</a>
+  <a href="/about.html">About</a>
   <a href="/contact.html">Contact</a>
  </nav>
 </div>
@@ -240,6 +240,48 @@ const catalog={
   info:"McDonald's offers quick-service meals, beverages and a loyalty rewards program.",
   url:'https://www.mcdonalds.com/',
   aliases:['mcdonalds']
+ },
+ chickfila:{
+  name:"Chick-fil-A",
+  description:"Your saved Chick-fil-A rewards, offers and points.",
+  info:"Chick-fil-A has its own loyalty rewards program.",
+  url:'https://www.chick-fil-a.com/',
+  aliases:['chickfila']
+ },
+ tacobell:{
+  name:"Taco Bell",
+  description:"Your saved Taco Bell rewards, offers and points.",
+  info:"Taco Bell has its own loyalty rewards program.",
+  url:'https://www.tacobell.com/',
+  aliases:['tacobell']
+ },
+ wendys:{
+  name:"Wendy's",
+  description:"Your saved Wendy's rewards, offers and points.",
+  info:"Wendy's has its own loyalty rewards program.",
+  url:'https://www.wendys.com/',
+  aliases:['wendys']
+ },
+ dunkin:{
+  name:"Dunkin'",
+  description:"Your saved Dunkin' rewards, offers and points.",
+  info:"Dunkin' has its own loyalty rewards program.",
+  url:'https://www.dunkindonuts.com/',
+  aliases:['dunkin', 'dunkindonuts']
+ },
+ dominos:{
+  name:"Domino's",
+  description:"Your saved Domino's rewards, offers and points.",
+  info:"Domino's has its own loyalty rewards program.",
+  url:'https://www.dominos.com/',
+  aliases:['dominos']
+ },
+ burgerking:{
+  name:"Burger King",
+  description:"Your saved Burger King rewards, offers and points.",
+  info:"Burger King has its own loyalty rewards program.",
+  url:'https://www.bk.com/',
+  aliases:['burgerking']
  }
 };
 
@@ -362,15 +404,12 @@ function safeRedemptionUrl(reward){
 
 function restaurantWebsite(reward){
  const name=normalizeRestaurant(reward.restaurant);
- const websites={
-  mcdonalds:'https://www.mcdonalds.com/',
-  starbucks:'https://www.starbucks.com/',
-  chipotle:'https://www.chipotle.com/',
-  chipotlemexicangrill:'https://www.chipotle.com/',
-  panera:'https://www.panerabread.com/',
-  panerabread:'https://www.panerabread.com/'
- };
- return websites[name]||null;
+ return Object.values(catalog).find(item=>item.aliases.includes(name))?.url||null;
+}
+
+function isExpired(reward){
+ const date=validDate(reward.expiration);
+ return Boolean(date)&&date.getTime()<todayUTC();
 }
 
 /* AUTHENTICATED REQUESTS */
@@ -413,11 +452,10 @@ function refreshRewards(){
  renderRewards(currentRewards);
  renderExpirations(currentRewards);
 
- const latest=currentRewards.find(reward=>
-  reward.points!==null&&
-  reward.points!==undefined&&
-  String(reward.points).trim()!==''
- );
+ const changedAt=reward=>String(reward.updated_at||reward.created_at||'');
+ const latest=currentRewards
+  .filter(reward=>String(reward.points??'').trim()!=='')
+  .sort((a,b)=>changedAt(b).localeCompare(changedAt(a)))[0];
 
  $('points-value').textContent=latest?String(latest.points):'—';
 }
@@ -472,7 +510,7 @@ function addManagement(card,reward){
   const controls={};
   const fieldDefinitions=[
    ['restaurant','Restaurant',100],
-   ['reward','Reward description',180],
+   ['reward','Reward description (optional if you enter points)',180],
    ['points','Points (optional)',100],
    ['expiration','Expiration date (optional, YYYY-MM-DD)',10]
   ];
@@ -519,8 +557,8 @@ function addManagement(card,reward){
     changes[field]=value||null;
    }
 
-   if(!changes.restaurant||!changes.reward){
-    feedback.textContent='Restaurant and reward description are required.';
+   if(!changes.restaurant||(!changes.reward&&!changes.points)){
+    feedback.textContent='Enter the restaurant, plus a reward description or points.';
     feedback.classList.add('error');
     return;
    }
@@ -528,6 +566,17 @@ function addManagement(card,reward){
    if(changes.expiration&&!validDate(changes.expiration)){
     feedback.textContent='Use a valid expiration date in YYYY-MM-DD format.';
     feedback.classList.add('error');
+    return;
+   }
+
+   /* Send only edited fields so untouched details keep their status. */
+   for(const field of Object.keys(changes)){
+    if(changes[field]===(String(reward[field]??'').trim()||null))delete changes[field];
+   }
+
+   if(!Object.keys(changes).length){
+    form.remove();
+    edit.textContent='Edit';
     return;
    }
 
@@ -589,9 +638,10 @@ function renderRewards(rewards){
  for(const reward of rewards){
   const card=document.createElement('article');
   card.className='reward-card';
+  const pointsOnly=!String(reward.reward||'').trim();
 
   addText(card,'h3',fieldValue(reward.restaurant));
-  addText(card,'p',displayRewardName(reward),'reward-name');
+  addText(card,'p',pointsOnly?'Points balance':displayRewardName(reward),'reward-name');
 
   const points=addText(card,'p','','detail');
   addText(points,'strong','Points: ');
@@ -605,13 +655,13 @@ function renderRewards(rewards){
   addText(source,'strong','Source: ');
   addText(source,'span',fieldValue(reward.source));
 
-  if(reward.expirationState==='expired'){
+  if(isExpired(reward)){
    addText(card,'span','Expired','status');
   }
 
   const redemptionUrl=safeRedemptionUrl(reward);
   const officialWebsite=restaurantWebsite(reward);
-  const expired=reward.expirationState==='expired';
+  const expired=isExpired(reward);
 
   if(redemptionUrl&&!expired){
    const link=document.createElement('a');
@@ -630,7 +680,7 @@ function renderRewards(rewards){
      :'Opens the restaurant destination. You may need to find your offer after signing in.',
     'redemption-note'
    );
-  }else{
+  }else if(!pointsOnly||expired){
    addText(
     card,
     'div',
@@ -659,31 +709,13 @@ function renderRewards(rewards){
    }
   }
 
-  const websiteLink=document.createElement('a');
-  websiteLink.className='restaurant-website-link';
-
   if(officialWebsite){
+   const websiteLink=addText(card,'a','Visit Restaurant Website ↗','restaurant-website-link');
    websiteLink.href=officialWebsite;
    websiteLink.target='_blank';
    websiteLink.rel='noopener noreferrer';
-   websiteLink.textContent=redemptionUrl&&!expired
-    ?'Restaurant Website ↗'
-    :'Visit Restaurant Website ↗';
-  }else{
-   websiteLink.href='/restaurants.html';
-   websiteLink.textContent='Find Restaurant →';
+   addText(card,'p','General restaurant website. This button does not guarantee that the specific reward is available or redeemable.','redemption-note');
   }
-
-  card.appendChild(websiteLink);
-
-  addText(
-   card,
-   'p',
-   officialWebsite
-    ?'General restaurant website. This button does not guarantee that the specific reward is available or redeemable.'
-    :'The official website for this restaurant has not been identified.',
-   'redemption-note'
-  );
 
   addText(
    card,
@@ -713,7 +745,7 @@ function renderExpirations(rewards){
 
   const details=document.createElement('div');
   addText(details,'strong',fieldValue(reward.restaurant));
-  addText(details,'span',displayRewardName(reward));
+  addText(details,'span',String(reward.reward||'').trim()?displayRewardName(reward):'Points balance');
 
   addText(item,'strong',formatDate(reward.expiration));
   item.prepend(details);
