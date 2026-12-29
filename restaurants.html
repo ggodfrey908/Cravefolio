@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -156,8 +155,9 @@
         <div class="bottom">
           <div class="links">
             <a class="visit" href="https://www.chick-fil-a.com/" target="_blank" rel="noopener noreferrer">Official Website ↗</a>
+            <a class="my-rewards" href="/restaurant.html?name=chickfila">My Rewards →</a>
           </div>
-          <span class="status">Not Connected</span>
+          <span class="status supported">Cravefolio Supported</span>
         </div>
       </div>
     </article>
@@ -189,8 +189,9 @@
         <div class="bottom">
           <div class="links">
             <a class="visit" href="https://www.tacobell.com/" target="_blank" rel="noopener noreferrer">Official Website ↗</a>
+            <a class="my-rewards" href="/restaurant.html?name=tacobell">My Rewards →</a>
           </div>
-          <span class="status">Not Connected</span>
+          <span class="status supported">Cravefolio Supported</span>
         </div>
       </div>
     </article>
@@ -205,8 +206,9 @@
         <div class="bottom">
           <div class="links">
             <a class="visit" href="https://www.wendys.com/" target="_blank" rel="noopener noreferrer">Official Website ↗</a>
+            <a class="my-rewards" href="/restaurant.html?name=wendys">My Rewards →</a>
           </div>
-          <span class="status">Not Connected</span>
+          <span class="status supported">Cravefolio Supported</span>
         </div>
       </div>
     </article>
@@ -238,8 +240,9 @@
         <div class="bottom">
           <div class="links">
             <a class="visit" href="https://www.dunkindonuts.com/" target="_blank" rel="noopener noreferrer">Official Website ↗</a>
+            <a class="my-rewards" href="/restaurant.html?name=dunkin">My Rewards →</a>
           </div>
-          <span class="status">Not Connected</span>
+          <span class="status supported">Cravefolio Supported</span>
         </div>
       </div>
     </article>
@@ -254,8 +257,9 @@
         <div class="bottom">
           <div class="links">
             <a class="visit" href="https://www.dominos.com/" target="_blank" rel="noopener noreferrer">Official Website ↗</a>
+            <a class="my-rewards" href="/restaurant.html?name=dominos">My Rewards →</a>
           </div>
-          <span class="status">Not Connected</span>
+          <span class="status supported">Cravefolio Supported</span>
         </div>
       </div>
     </article>
@@ -287,8 +291,9 @@
         <div class="bottom">
           <div class="links">
             <a class="visit" href="https://www.bk.com/" target="_blank" rel="noopener noreferrer">Official Website ↗</a>
+            <a class="my-rewards" href="/restaurant.html?name=burgerking">My Rewards →</a>
           </div>
-          <span class="status">Not Connected</span>
+          <span class="status supported">Cravefolio Supported</span>
         </div>
       </div>
     </article>
@@ -338,7 +343,8 @@
 
     cards.forEach(card=>{
       const matchesSearch=card.textContent.toLowerCase().includes(query);
-      const matchesCategory=selectedCategory==='all'||card.dataset.category===selectedCategory;
+      const matchesCategory=selectedCategory==='all'||
+        (selectedCategory==='Saved'?card.dataset.saved==='true':card.dataset.category===selectedCategory);
       const shouldShow=matchesSearch&&matchesCategory;
 
       card.style.display=shouldShow?'flex':'none';
@@ -367,6 +373,7 @@
   }
 
   function markCardAsSaved(card){
+    card.dataset.saved='true';
     const status=card.querySelector('.status');
     if(!status)return;
 
@@ -379,6 +386,7 @@
     const card=document.createElement('article');
     card.className='card';
     card.dataset.category='Saved';
+    card.dataset.saved='true';
 
     const art=document.createElement('div');
     art.className='art';
