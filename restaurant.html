@@ -63,9 +63,6 @@ main{max-width:1150px;margin:auto;padding:36px 24px 75px}
 .reward-card .detail{margin:9px 0}
 .reward-card .detail strong{color:var(--green)}
 .status{display:inline-block;background:#fff0c4;color:#806222;font-size:10px;font-weight:800;padding:8px 10px;border-radius:20px;margin-top:8px}
-.redemption-link{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:19px;padding:13px 16px;background:var(--yellow);color:#173c2d;border-radius:10px;text-decoration:none;text-align:center;font-size:13px;font-weight:800}
-.redemption-link:hover{background:#f2b923}
-.redemption-unavailable{margin-top:19px;padding:13px 16px;background:var(--sage);color:var(--muted);border-radius:10px;text-align:center;font-size:12px;font-weight:700}
 .redemption-note{font-size:11px!important;line-height:1.5;margin-top:9px}
 .reward-disclaimer{border-top:1px solid var(--border);padding-top:12px;margin-top:17px!important;font-size:12px!important;line-height:1.6!important}
 .reward-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
@@ -103,9 +100,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .reward-card>a,.reward-card>div{flex-shrink:0}
 .reward-card .reward-name{min-height:3.2em}
 .reward-card .reward-disclaimer{margin-top:auto!important}
-.reward-card>.redemption-note+.reward-disclaimer{margin-top:auto!important}
 .reward-card>.reward-feedback{min-height:1.6em;margin-bottom:0}
 .reward-grid:has(.reward-edit){align-items:start}
+/* Compact reward cards */
+.reward-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.reward-card{padding:16px}
+.reward-card h3{font-size:18px;margin-bottom:4px}
+.reward-card .reward-name{font-size:14px;line-height:1.4;min-height:2.8em;margin:4px 0}
+.reward-card .detail{margin:3px 0;font-size:12px}
+.reward-card .restaurant-website-link{margin-top:10px;padding:9px 12px;font-size:12px}
+.reward-card .reward-disclaimer{font-size:11px!important;line-height:1.45!important;padding-top:8px;margin-bottom:0}
+.reward-card .reward-actions{margin-top:8px;gap:7px}
+.reward-card .reward-actions button{padding:6px 12px;font-size:12px;min-height:0}
+.reward-card>.reward-feedback{min-height:0;margin:4px 0 0}
+.reward-card .restaurant-website-link{margin-top:auto}
+.reward-card .detail:last-of-type{margin-bottom:12px}
+.reward-card .reward-disclaimer{margin-top:10px!important}
 </style>
 </head>
 
@@ -487,14 +497,6 @@ function expirationLabel(reward){
  return 'Not available';
 }
 
-function safeRedemptionUrl(reward){
- if(reward.redemption_verified!==true||typeof reward.redemption_url!=='string')return null;
- try{
-  const candidate=new URL(reward.redemption_url);
-  if(candidate.protocol!=='https:'||candidate.username||candidate.password||(candidate.port&&candidate.port!=='443'))return null;
-  return candidate.href;
- }catch{return null}
-}
 
 function restaurantWebsite(reward){
  const name=normalizeRestaurant(reward.restaurant);
@@ -753,68 +755,20 @@ function renderRewards(rewards){
    addText(card,'span','Expired','status');
   }
 
-  const redemptionUrl=safeRedemptionUrl(reward);
   const officialWebsite=restaurantWebsite(reward);
   const expired=isExpired(reward);
-
-  if(redemptionUrl&&!expired){
-   const link=document.createElement('a');
-   link.className='redemption-link';
-   link.href=redemptionUrl;
-   link.target='_blank';
-   link.rel='noopener noreferrer';
-   link.textContent='Open Reward ↗';
-   card.appendChild(link);
-
-   addText(
-    card,
-    'p',
-    reward.redemption_type==='exact_offer'
-     ?'Opens the original offer destination. Restaurant login or eligibility may still be required.'
-     :'Opens the restaurant destination. You may need to find your offer after signing in.',
-    'redemption-note'
-   );
-  }else{
-   addText(
-    card,
-    'div',
-    expired
-     ?'Reward expiration date has passed'
-     :pointsOnly?'Points only — no offer in this record':'Verified redemption link unavailable',
-    'redemption-unavailable'
-   );
-
-   if(!expired){
-    const guidance=
-     typeof reward.redemption_guidance==='string'&&reward.redemption_guidance.trim()
-      ?reward.redemption_guidance.trim()
-      :(reward.restaurant==="McDonald's"&&reward.source==='forwarded-email'&&/free double cheeseburger/i.test(reward.reward||'')
-       ?"Check the McDonald's app for the original offer and eligibility."
-       :null);
-
-    if(guidance){
-     addText(
-      card,
-      'p',
-      guidance+' This is guidance, not a verified redemption link.',
-      'redemption-note'
-     );
-    }
-   }
-  }
 
   if(officialWebsite){
    const websiteLink=addText(card,'a','Visit Restaurant Website ↗','restaurant-website-link');
    websiteLink.href=officialWebsite;
    websiteLink.target='_blank';
    websiteLink.rel='noopener noreferrer';
-   addText(card,'p','General restaurant website. This button does not guarantee that the specific reward is available or redeemable.','redemption-note');
   }
 
   addText(
    card,
    'p',
-   'Important: Cravefolio displays information extracted from saved records and is not the restaurant. Always confirm the offer, expiration date, terms, and your eligibility in the restaurant’s official app or website before redeeming.',
+   'Cravefolio is not the restaurant. Confirm the offer, expiration and terms in its official app or website before redeeming.',
    'reward-disclaimer'
   );
 
