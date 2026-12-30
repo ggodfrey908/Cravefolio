@@ -51,7 +51,9 @@ main{max-width:1150px;margin:auto;padding:36px 24px 75px}
 .status{background:#fff0c4;color:#806222;font-size:10px;font-weight:800;padding:8px 10px;border-radius:20px}
 .restaurant h3,.reward-card h3{font-family:Georgia,serif;font-size:22px;margin:19px 0 8px}
 .restaurant p,.reward-card p{font-size:13px;color:var(--muted);line-height:1.6}
-.restaurant p{min-height:42px}
+.restaurant .status.saved{background:#dcefe1;color:var(--green)}
+.restaurant{overflow-wrap:anywhere}
+.connections:empty{display:none}
 .restaurant a{display:inline-block;margin-top:12px;color:var(--green);font-size:12px;font-weight:800;text-underline-offset:3px}
 .empty-panel{background:white;border:1px dashed #b6cdb8;border-radius:17px;text-align:center;padding:45px 24px;margin-bottom:42px}
 .empty-icon{width:65px;height:65px;margin:0 auto 16px;border-radius:50%;background:var(--sage);display:grid;place-items:center;font-size:30px}
@@ -189,9 +191,9 @@ Checking your account and loading rewards...
 <section class="overview" aria-label="Rewards overview">
 <div class="stat">
 <div class="stat-icon">🏪</div>
-<div class="stat-label">Connected Restaurants</div>
-<div class="stat-value">0</div>
-<div class="stat-detail">Automatic restaurant account connections coming in a future update</div>
+<div class="stat-label">Restaurants With Rewards</div>
+<div class="stat-value" id="restaurant-count">0</div>
+<div class="stat-detail">Based on your saved records</div>
 </div>
 <div class="stat">
 <div class="stat-icon">🎁</div>
@@ -209,42 +211,16 @@ Checking your account and loading rewards...
 
 <section aria-labelledby="restaurants-title">
 <div class="section-heading">
-<h2 id="restaurants-title">Restaurant Connections</h2>
+<h2 id="restaurants-title">My Restaurants</h2>
 <a href="/restaurants.html">Explore all restaurants →</a>
 </div>
-<div class="connections">
-
-<article class="restaurant">
-<div class="restaurant-top">
-<div class="restaurant-icon" aria-hidden="true">🍔</div>
-<span class="status">Coming Soon</span>
+<div id="restaurants-empty" class="empty-panel" hidden>
+<div class="empty-icon" aria-hidden="true">🏪</div>
+<h3>No restaurants yet</h3>
+<p>Restaurants appear here once you have a saved reward or points record for them.</p>
+<a class="cta" href="/restaurants.html">Browse Restaurants →</a>
 </div>
-<h3>McDonald's</h3>
-<p>Future support for eligible loyalty information, subject to authorized access.</p>
-<a href="/restaurants.html">View Directory →</a>
-</article>
-
-<article class="restaurant">
-<div class="restaurant-top">
-<div class="restaurant-icon" aria-hidden="true">☕</div>
-<span class="status">Coming Soon</span>
-</div>
-<h3>Starbucks</h3>
-<p>A planned space for rewards information when supported connections become available.</p>
-<a href="/restaurants.html">View Directory →</a>
-</article>
-
-<article class="restaurant">
-<div class="restaurant-top">
-<div class="restaurant-icon" aria-hidden="true">🌯</div>
-<span class="status">Coming Soon</span>
-</div>
-<h3>Chipotle</h3>
-<p>Designed to accommodate supported loyalty information in a future update.</p>
-<a href="/restaurants.html">View Directory →</a>
-</article>
-
-</div>
+<div id="my-restaurants" class="connections"></div>
 </section>
 
 <section aria-labelledby="rewards-title">
@@ -608,7 +584,41 @@ async function customerRequest(path,method='GET',payload){
 
 /* REWARD MANAGEMENT */
 
+const icons={mcdonalds:'🍔',chickfila:'🐔',starbucks:'☕',tacobell:'🌮',wendys:'🍟',chipotle:'🌯',dunkin:'🍩',dominos:'🍕',panera:'🥖',burgerking:'👑',smoothieking:'🥤',wingstop:'🍗',qdoba:'🥑',olivegarden:'🍝',nothingbundtcakes:'🎂',tropicalsmoothiecafe:'🍹',littlecaesars:'🍕',cheesecakefactory:'🍰',popeyes:'🍗',auntieannes:'🥨',firehousesubs:'🚒',subway:'🥪'};
+
+function renderRestaurants(rewards){
+ const groups=new Map();
+
+ for(const reward of rewards){
+  const name=String(reward.restaurant||'').trim();
+  const normalized=normalizeRestaurant(name);
+  if(!normalized)continue;
+
+  const found=Object.entries(catalog).find(([,item])=>item.aliases.includes(normalized));
+  const key=found?found[0]:normalized;
+  const group=groups.get(key)||{name:found?found[1].name:name,count:0};
+  group.count++;
+  groups.set(key,group);
+ }
+
+ const list=$('my-restaurants');
+ list.replaceChildren();
+ $('restaurant-count').textContent=String(groups.size);
+ $('restaurants-empty').hidden=groups.size!==0;
+
+ for(const [key,group] of [...groups].sort((a,b)=>a[1].name.localeCompare(b[1].name))){
+  const card=addText(list,'article','','restaurant');
+  const top=addText(card,'div','','restaurant-top');
+  addText(top,'div',icons[key]||'🎁','restaurant-icon').setAttribute('aria-hidden','true');
+  addText(top,'span','Rewards Saved','status saved');
+  addText(card,'h3',group.name);
+  addText(card,'p',group.count+' saved record'+(group.count===1?'':'s'));
+  addText(card,'a','View Rewards →').href='/restaurant.html?name='+encodeURIComponent(group.name);
+ }
+}
+
 function refreshRewards(){
+ renderRestaurants(currentRewards);
  renderRewards(currentRewards);
  renderExpirations(currentRewards);
 }
