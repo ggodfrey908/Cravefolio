@@ -97,6 +97,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
  .expiration-item{align-items:flex-start;flex-direction:column}
  .stat{padding:20px}
 }
+/* Uniform reward cards */
+.reward-card{display:flex;flex-direction:column}
+.reward-card>.status{align-self:flex-start}
+.reward-card>a,.reward-card>div{flex-shrink:0}
+.reward-card .reward-name{min-height:3.2em}
+.reward-card .reward-disclaimer{margin-top:auto!important}
+.reward-card>.redemption-note+.reward-disclaimer{margin-top:auto!important}
+.reward-card>.reward-feedback{min-height:1.6em;margin-bottom:0}
+.reward-grid:has(.reward-edit){align-items:start}
 </style>
 </head>
 
@@ -458,7 +467,8 @@ function fieldValue(value){
 
 function displayRewardName(reward){
  const name=fieldValue(reward.reward);
- return name.replace(/\s*[—–-]\s*today only\s*\(date unverified\)\s*$/i,'').trim()||name;
+ const clean=name.replace(/[\[\]]/g,'').replace(/\s*[—–-]\s*today only\s*\(date unverified\)\s*$/i,'').trim()||name;
+ return clean.charAt(0).toUpperCase()+clean.slice(1);
 }
 
 function relativeNote(reward){
@@ -764,13 +774,13 @@ function renderRewards(rewards){
      :'Opens the restaurant destination. You may need to find your offer after signing in.',
     'redemption-note'
    );
-  }else if(!pointsOnly||expired){
+  }else{
    addText(
     card,
     'div',
     expired
      ?'Reward expiration date has passed'
-     :'Verified redemption link unavailable',
+     :pointsOnly?'Points only — no offer in this record':'Verified redemption link unavailable',
     'redemption-unavailable'
    );
 
